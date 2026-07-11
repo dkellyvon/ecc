@@ -1,0 +1,6 @@
+variant,trades,win_rate_pct,net_profit,profit_factor,avg_trade,max_dd,stop_exits_pct,target_exits_pct
+icc_2R_intraday,2557,37.2,-92324,0.79,-36,-97808,44.5,14.0
+icc_3R_intraday,2533,35.1,-78736,0.82,-31,-86336,46.4,7.9
+icc_2R_killzone,1058,43.8,-25522,0.88,-24,-29196,38.6,11.1
+icc_2R_swing72h,2156,34.7,-43924,0.92,-20,-45246,61.8,26.2
+icc_2R_longs_only,1564,38.6,-58296,0.77,-37,-62018,43.2,12.5

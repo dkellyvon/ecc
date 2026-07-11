@@ -69,6 +69,20 @@ Two findings worth as much as the winner:
 2. **No shorts.** Every strategy got worse when allowed to short. NQ's
    downside is fast but rare; long/flat is the right posture for a system.
 
+## ICC method (smart-money concepts) — tested
+
+`icc_backtest.py` codifies the ICC template (Indication = 1H structure
+break, Correction = 38-62% retrace on 5m, Continuation = minor-structure
+break entry, stop at correction low, R-multiple targets) and runs it on
+15 years of 5-minute data. **All 13 tested variants lose money**
+(PF 0.77-0.95): 2R/3R targets, NY-killzone filter, longs-only, swing
+holds, deeper retraces, stronger pivots (`results/icc_results.csv`,
+`results/icc_sweep.csv`). The best variants converge toward breakeven
+minus costs — i.e. the mechanical pattern itself is a coin flip and the
+spread eats the rest. Any real ICC edge must come from the discretionary
+overlay, which can't be verified in a backtest. Caveat: this is one
+faithful mechanization of an inherently discretionary method.
+
 ## Why MACD 12/26/6 is the pick (robustness, not luck)
 
 - Full 60-combo parameter sweep (fast 8–16, slow 21–35, signal 6–12):
