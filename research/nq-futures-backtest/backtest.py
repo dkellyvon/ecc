@@ -18,15 +18,28 @@ ACCOUNT_BASE = 25_000.0
 COST_SIDE = COMMISSION_SIDE + SLIPPAGE_PT * POINT_VALUE  # $7.10/side
 
 
-def run_daily(daily: pd.DataFrame, target: pd.Series) -> dict:
+def run_daily(daily: pd.DataFrame, target: pd.Series,
+              cost_side: float = COST_SIDE,
+              financing: "pd.Series | float | None" = None) -> dict:
     """Execute a daily-bar strategy.
 
     `target[t]` is the desired position (-1/0/+1 contracts) decided on the
     close of day t; it is filled at the next day's open. P&L is marked to
     market daily.
+
+    `cost_side` is the all-in dollar cost per side per contract (futures:
+    commission + tick slippage; cash CFD: half the spread in dollars).
+    `financing`, if given, is an annual overnight-financing rate (scalar,
+    or a Series indexed by year) charged on notional while a long position
+    is held — the cash-CFD swap. Futures embed carry in the basis, so
+    leave it None for futures.
     """
     df = daily
     tgt = target.reindex(df.index).fillna(0).astype(int)
+    if financing is not None and np.isscalar(financing):
+        financing = pd.Series(financing,
+                              index=range(df.index.year.min(),
+                                          df.index.year.max() + 1))
     o, c = df["open"].values, df["close"].values
     tgt_v = tgt.values
 
@@ -45,7 +58,7 @@ def run_daily(daily: pd.DataFrame, target: pd.Series) -> dict:
         day_pnl_extra = 0.0
         if want != held:
             delta = abs(want - held)
-            cost = delta * COST_SIDE
+            cost = delta * cost_side
             fill = o[t]
             if held != 0:  # closing (or flipping through) a position
                 side = 1 if held > 0 else -1
@@ -54,7 +67,7 @@ def run_daily(daily: pd.DataFrame, target: pd.Series) -> dict:
                     "side": side,
                     "points": side * (fill - entry_px),
                     "dollars": side * (fill - entry_px) * POINT_VALUE
-                               - 2 * COST_SIDE,
+                               - 2 * cost_side,
                 })
             if want != 0:
                 entry_px = fill
@@ -62,6 +75,9 @@ def run_daily(daily: pd.DataFrame, target: pd.Series) -> dict:
             held = want
         day = held * (c[t] - o[t])
         pnl[t] = (overnight + day + day_pnl_extra) * POINT_VALUE - cost
+        if financing is not None and held > 0:
+            rate = float(financing.get(df.index[t].year, financing.iloc[-1]))
+            pnl[t] -= held * c[t] * POINT_VALUE * rate / 252
         held_arr[t] = held
 
     equity = ACCOUNT_BASE + np.cumsum(pnl)

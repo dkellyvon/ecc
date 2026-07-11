@@ -1,0 +1,5 @@
+strategy,net_profit,ann_return_pct,sharpe,max_dd,ret_over_dd,profit_factor,win_rate_pct,trades,avg_trade,exposure_pct,years,financing_paid
+futures_nq,127239,32.3,0.77,-24848,5.12,2.23,49.2,177,719,52.4,15.4,
+cfd_no_swap,126212,32.1,0.77,-24900,5.07,2.22,49.2,177,713,52.4,15.4,
+cfd_swap,103599,26.3,0.63,-26061,3.98,2.22,49.2,177,713,52.4,15.4,22613.0
+cfd_swap_wide_3pt,96519,24.5,0.59,-26421,3.65,2.11,47.5,177,673,52.4,15.4,22613.0

@@ -110,6 +110,37 @@ Reproduce: `bash fetch-data.sh /tmp/nq-raw && python3 prep_data.py --raw
    2021→today data — the research set ends May 2020 and you should see
    the edge hold on unseen data before risking money.
 
+## Trading it on US Tech 100 cash (CFD) instead of NQ
+
+The signals are identical — the research data *is* a NAS100 cash CFD feed —
+but the cost structure changes: spread instead of commission, and
+overnight **swap/financing** on every night you hold a long. Re-run of the
+winner under CFD economics (`cfd_costs.py`, normalized to $20/pt so the
+numbers compare 1:1 with the futures tables; scale to your $/pt lot size):
+
+| Scenario | Net profit | Sharpe | Max DD |
+|---|---|---|---|
+| NQ futures ($14.20/RT) | $127,239 | 0.77 | -$24,848 |
+| Cash CFD, 1-pt spread, no swap | $126,212 | 0.77 | -$24,900 |
+| Cash CFD, 1-pt spread + swap (Fed Funds + 2.5%) | **$103,599** | **0.63** | -$26,061 |
+| Cash CFD, 3-pt spread + swap | $96,519 | 0.59 | -$26,421 |
+
+Takeaways:
+
+- **The edge survives CFD costs.** Swap cost ~$22.6k over 15.4 years
+  (~$1.5k/yr per $20/pt of size at 2019-level rates — more at today's
+  rates, so check your broker's long swap on US Tech 100).
+- **The relative advantage vs buy & hold grows on CFD**: holding the index
+  24/7 pays swap on 100% of nights (buy & hold drops to Sharpe 0.38,
+  -$56k DD) while the strategy pays on only ~52%.
+- Spread sensitivity is mild for a ~monthly swing system: tripling the
+  spread costs ~7% of profit.
+- Sizing on CFD is flexible: at a broker where 1 lot = $10/pt, the
+  backtest's $20/pt equals 2 lots; per the DD math, keep total size near
+  $20/pt per $40-50k equity (e.g. $2/pt per $4-5k account).
+- If your broker charges a fat swap, the same signals on **MNQ micro
+  futures** avoid financing entirely — worth comparing side by side.
+
 ## Path to full automation
 
 Signals fire at most once per day at the close, which makes this easy to
@@ -118,16 +149,23 @@ automate in stages:
 1. **Now — alerts:** create a TradingView alert on the indicator
    ("Any alert() function call"). You get push/SMS and place the order
    yourself at the open.
-2. **Semi-auto — webhook bridge:** point the same alert's webhook at
-   [TradersPost](https://traderspost.io) (or similar) connected to a
-   futures broker (Tradovate, Tradestation, IronBeam). The indicator
-   already emits the JSON payload (`{"ticker":"NQ","action":"buy",...}`).
-   Start in their paper-trading mode.
-3. **Full-auto — own bot:** a small script using the broker's API
-   (Tradovate REST, IBKR, or Rithmic) that computes the MACD state at
-   16:59 ET and sends the order for the open. The daily cadence means no
-   colocation/latency concerns; ~50 lines of code against `data/daily.csv`
-   logic in `strategies.py:macd_trend`.
+2. **Semi-auto — webhook bridge:** point the same alert's webhook at an
+   execution bridge and start in paper mode. The indicator already emits
+   the JSON payload (`{"ticker":"NAS100","action":"buy",...}`).
+   - Futures (NQ/MNQ): [TradersPost](https://traderspost.io) →
+     Tradovate / Tradestation / IronBeam.
+   - Cash CFD on MT4/MT5 (most "US Tech 100" brokers and prop firms):
+     [PineConnector](https://pineconnector.com) — TradingView webhook →
+     an EA running in your terminal places the order.
+   - cTrader brokers: cTrader Open API or a webhook relay like Cracked
+     Market/ctrader-webhooks.
+3. **Full-auto — own bot:** a small script against the broker's API
+   (Oanda v20 REST is the simplest for NAS100 cash; Tradovate REST or
+   IBKR for futures) that computes the MACD state near the daily close
+   and sends the order. The daily cadence means no colocation/latency
+   concerns; ~50 lines of code reusing `strategies.py:macd_trend`. On
+   MT5 the strategy is also trivially expressible as a native Expert
+   Advisor with no TradingView dependency.
 
 Recommended sizing: the strategy's max historical DD is ~$25k/contract —
 trade 1 contract per **$40–50k** of account (or 1 MNQ micro per $4–5k,

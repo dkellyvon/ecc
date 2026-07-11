@@ -1,7 +1,14 @@
 //@version=6
-// NQ MACD Swing — signal indicator
+// Nasdaq-100 MACD Swing — signal indicator
 //
-// Backtest-selected strategy for NQ (E-mini Nasdaq-100), daily chart:
+// Works on any Nasdaq-100 feed: NQ futures (NQ1!) OR a cash CFD such as
+// "US Tech 100" / NAS100 / US100 — the signals come from the chart
+// symbol, so just apply it to the DAILY chart of whatever you trade.
+// Cash-CFD note: you pay overnight financing (swap) while long; the
+// backtest shows the edge survives it (see results/cfd_scenarios.csv),
+// but check your broker's swap rate.
+//
+// Backtest-selected rules, daily chart:
 //   LONG  when MACD(12,26) crosses above its 6-period signal line
 //   FLAT  when it crosses back below (no shorts — shorting NQ tested
 //         negative over 2005-2020)
@@ -18,8 +25,8 @@ fastLen  = input.int(12, "MACD fast EMA",   minval = 2)
 slowLen  = input.int(26, "MACD slow EMA",   minval = 5)
 sigLen   = input.int(6,  "Signal EMA",      minval = 2)
 useMaFlt = input.bool(false, "Extra 200-SMA regime filter (fewer trades, smaller DD)")
-qty      = input.int(1, "Contracts for alert payload", minval = 1)
-tickerId = input.string("NQ", "Ticker symbol in alert payload")
+qty      = input.int(1, "Contracts/lots for alert payload", minval = 1)
+tickerId = input.string("NAS100", "Ticker symbol in alert payload (your broker's symbol, e.g. NQ, NAS100, US100)")
 
 // ---- logic ------------------------------------------------------------
 macdLine = ta.ema(close, fastLen) - ta.ema(close, slowLen)
