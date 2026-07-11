@@ -1,0 +1,41 @@
+//@version=6
+// Nasdaq-100 MACD Swing — strategy version, for validating the edge on
+// TradingView's own data (which runs through today, unlike the
+// 2005-2020 research dataset). Apply on DAILY bars to NQ1!, or to your
+// cash CFD feed (US Tech 100 / NAS100 / US100 — e.g. OANDA:NAS100USD,
+// PEPPERSTONE:NAS100, CAPITALCOM:US100).
+//
+// Fills mirror the research engine: signal on the daily close, order
+// filled at the next session open, 1 tick slippage + $2.10/side
+// commission per contract (futures economics).
+//
+// CASH CFD: set commission_value = 0 below and model your spread with
+// `slippage` instead — slippage is in ticks, so on a feed with 0.1
+// mintick a 1-point spread is ~5 ticks per side (slippage = 5).
+// TradingView's tester does not model overnight swap; the research repo
+// quantifies it at roughly -$1.5k/yr per $20/pt of size at 2019-level
+// rates (results/cfd_scenarios.csv).
+strategy("NQ MACD Swing [12/26/6]", overlay = true,
+     initial_capital = 25000,
+     default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_contract,
+     commission_value = 2.10,
+     slippage = 1,
+     calc_on_every_tick = false)
+
+fastLen  = input.int(12, "MACD fast EMA", minval = 2)
+slowLen  = input.int(26, "MACD slow EMA", minval = 5)
+sigLen   = input.int(6,  "Signal EMA",    minval = 2)
+useMaFlt = input.bool(false, "Extra 200-SMA regime filter")
+
+macdLine = ta.ema(close, fastLen) - ta.ema(close, slowLen)
+sigLine  = ta.ema(macdLine, sigLen)
+regimeOk = not useMaFlt or close > ta.sma(close, 200)
+longState = macdLine > sigLine and regimeOk
+
+if longState and not longState[1]
+    strategy.entry("Long", strategy.long)
+if not longState and longState[1]
+    strategy.close("Long")
+
+bgcolor(longState ? color.new(#2a78d6, 92) : na)
