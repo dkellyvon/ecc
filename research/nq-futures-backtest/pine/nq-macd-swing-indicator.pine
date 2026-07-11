@@ -1,0 +1,58 @@
+//@version=6
+// NQ MACD Swing — signal indicator
+//
+// Backtest-selected strategy for NQ (E-mini Nasdaq-100), daily chart:
+//   LONG  when MACD(12,26) crosses above its 6-period signal line
+//   FLAT  when it crosses back below (no shorts — shorting NQ tested
+//         negative over 2005-2020)
+// Signals are evaluated on the DAILY bar close; enter/exit on the next
+// session open (or on the close if you prefer — difference tested small).
+//
+// Alerts: create one alert on this indicator with "Any alert() function
+// call" and it will emit JSON payloads ready for webhook execution
+// (TradersPost / Tradovate bridge / custom bot).
+indicator("NQ MACD Swing [12/26/6]", overlay = true)
+
+// ---- inputs -----------------------------------------------------------
+fastLen  = input.int(12, "MACD fast EMA",   minval = 2)
+slowLen  = input.int(26, "MACD slow EMA",   minval = 5)
+sigLen   = input.int(6,  "Signal EMA",      minval = 2)
+useMaFlt = input.bool(false, "Extra 200-SMA regime filter (fewer trades, smaller DD)")
+qty      = input.int(1, "Contracts for alert payload", minval = 1)
+tickerId = input.string("NQ", "Ticker symbol in alert payload")
+
+// ---- logic ------------------------------------------------------------
+macdLine = ta.ema(close, fastLen) - ta.ema(close, slowLen)
+sigLine  = ta.ema(macdLine, sigLen)
+regimeOk = not useMaFlt or close > ta.sma(close, 200)
+
+longState  = macdLine > sigLine and regimeOk
+goLong     = longState and not longState[1]
+goFlat     = not longState and longState[1]
+
+// ---- plots ------------------------------------------------------------
+plotshape(goLong, title = "LONG",  style = shape.triangleup,
+     location = location.belowbar, color = color.new(#2a78d6, 0),
+     size = size.small, text = "LONG")
+plotshape(goFlat, title = "FLAT",  style = shape.triangledown,
+     location = location.abovebar, color = color.new(#e34948, 0),
+     size = size.small, text = "FLAT")
+bgcolor(longState ? color.new(#2a78d6, 92) : na, title = "Long regime tint")
+
+// ---- alerts -----------------------------------------------------------
+// Static alertconditions (simple TradingView alerts)
+alertcondition(goLong, "NQ MACD Swing: LONG",
+     "NQ MACD Swing: BUY {{ticker}} @ {{close}} (enter next open)")
+alertcondition(goFlat, "NQ MACD Swing: FLAT",
+     "NQ MACD Swing: EXIT {{ticker}} @ {{close}} (exit next open)")
+
+// Webhook JSON via alert() — fires once per confirmed daily close
+if barstate.isconfirmed
+    if goLong
+        alert('{"ticker":"' + tickerId + '","action":"buy","quantity":' +
+             str.tostring(qty) + ',"price":' + str.tostring(close) +
+             ',"strategy":"nq-macd-swing"}', alert.freq_once_per_bar_close)
+    if goFlat
+        alert('{"ticker":"' + tickerId + '","action":"exit","quantity":' +
+             str.tostring(qty) + ',"price":' + str.tostring(close) +
+             ',"strategy":"nq-macd-swing"}', alert.freq_once_per_bar_close)
